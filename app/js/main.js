@@ -1,6 +1,6 @@
-import { addShare, authMessage, askAI, connectFinish, connectPoll, connectStart, currentUser, listShares, myRole, onAuth, recover, removeShare, setShareRole, signIn, signOut, signUp, verifyMfa } from './cloud.js';
+import { EMBED, addShare, authMessage, askAI, connectFinish, connectPoll, connectStart, currentUser, listShares, myRole, onAuth, onSuite, recover, removeShare, setShareRole, signIn, signOut, signUp, toSuite, verifyMfa } from './cloud.js';
 import { createStore } from './store.js';
-import { REVISIONS, cleanName as cleanNameOf, blankScript, charactersOf, isGreek, metaOf, normalize, pageCount, scenesOf, upper } from './model.js';
+import { REVISIONS, sceneNumbers, cleanName as cleanNameOf, blankScript, charactersOf, isGreek, metaOf, normalize, pageCount, scenesOf, upper } from './model.js';
 import { Editor } from './editor.js';
 import { fountainToEls, parseFountain, toFountain } from './fountain.js';
 import { parseFdx, toFdx } from './fdx.js';
@@ -33,14 +33,34 @@ let leaveEditor = null;
 
 const wordmark = () => h('div', { class: 'brand', html: '<span class="a">ROAR</span><span class="b">WRITER</span>' });
 
+/* ---------- inside RoarSet (cloud.js EMBED) ---------- */
+// the script open now, for RoarSet's Shots from script
+let suiteNow = null;
+if (EMBED){
+  document.documentElement.classList.add('rs-embed');
+  onSuite((d) => {
+    if (d.type === 'open' && d.id) location.hash = '#s/' + d.id;
+    if (d.type === 'get-script'){
+      const s = suiteNow?.script;
+      if (!s) return toSuite({ type: 'script', script: null });
+      const nums = Object.fromEntries(sceneNumbers(s.els, false, s.revision?.lock ? s.revision.locked : null));
+      toSuite({ type: 'script', script: { id: suiteNow.id, title: s.title || '', els: s.els.map(({ id, t, x }) => ({ id, t, x })), numbers: nums } });
+    }
+  });
+}
+
 /* ---------- routing ---------- */
 async function route(){
   if (leaveEditor){ const f = leaveEditor; leaveEditor = null; await f(); }
+  suiteNow = null;
   const user = currentUser();
+  // in RoarSet the account is RoarSet's: wait for it instead of asking to sign in
+  if (!user && EMBED){ store = null; return app.replaceChildren(h('p', { class: 'center muted' }, 'Opening…')); }
   if (!user){ store = null; return viewSignIn(); }
   if (!store || store.uid !== user.id){ store = createStore(user.id); store.uid = user.id; }
   const m = location.hash.match(/^#s\/([\w-]+)$/);
   if (m) return viewScript(m[1]);
+  toSuite({ type: 'at', id: null });
   return viewLibrary();
 }
 window.addEventListener('hashchange', route);
@@ -346,6 +366,8 @@ async function viewScript(id){
   if (isSeries(script)) return viewSeries({ app, store, id, data: script, open: (x) => { location.hash = '#s/' + x; },
     newEpisode: (sid, n, name) => newScript(null, false, 'tv', (s) => { s.settings.series = sid; s.titlePage.title = name || ''; s.titlePage.episode = `Episode ${n}`; s.title = `${name || 'Untitled'} · Ep ${n}`; }) });
   document.title = (script.title || 'Untitled') + ' · RoarWriter';
+  suiteNow = { id, script };
+  toSuite({ type: 'at', id, title: script.title || '' });
   script.tags = normalizeTags(script.tags);
   // older scripts kept the word Untitled as their title: it goes, so the title page shows TITLE to type over
   if (script.title === 'Untitled' && script.titlePage.title === 'Untitled'){ script.title = ''; script.titlePage.title = ''; }

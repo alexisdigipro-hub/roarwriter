@@ -82,3 +82,6 @@ body::before { background: radial-gradient(520px 420px at 82% 88%, color-mix(in 
 .toast { background: var(--float); border-color: var(--edge-2); }
 .toast-a { background: var(--acc); }
 .card.over { box-shadow: 0 0 0 2px var(--acc-2), 0 14px 34px rgba(0,0,0,.35); }
+
+/* Inside RoarSet (Alex, 11 Dec 2026): RoarSet's bar carries the name, so RoarWriter's own wordmark steps aside */
+html.rs-embed .brand { display: none; }

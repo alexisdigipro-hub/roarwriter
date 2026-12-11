@@ -43,3 +43,8 @@ Talk to him in Greek, friendly and concrete, no em dashes; the app's own text is
   roar-connect (code + secret, the person allows it on themadlions.com/account/, then a magic-link token_hash for /auth/v1/verify);
   the waiting card is main.js roarConnect. Two-step verification: cloud.js finish() keeps no aal1 session of an account with a
   verified TOTP factor, main.js askCode asks for the 6 digits and verifyMfa (challenge + verify) gives the aal2 session.
+- RoarSet (Alex, 11 Dec 2026: RoarWriter and RoarList under one roof, at themadlions.com/roarlist/roarset/): RoarSet shows this
+  web version in a frame with ?suite. cloud.js EMBED: no account of its own, the session comes from RoarSet by postMessage
+  (only from themadlions.com, hub.themadlions.com or localhost), is never stored and never renewed here (need-session asks for
+  a fresh one); main.js answers get-script (the open script's elements and scene numbers, for Shots from script) and open.
+  html.rs-embed hides the wordmark. The other side lives in the roarlist repo (src/renderer/roarset/).

@@ -5,13 +5,38 @@ export const SB_URL = 'https://bzmjhbnwhdwmncxkqkdl.supabase.co';
 export const SB_KEY = 'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X';
 const KEY = 'roarwriter-auth';
 
-let session = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } })();
+/* Inside RoarSet (Alex, 11 Dec 2026: RoarWriter and RoarList under one roof): opened in RoarSet's frame with ?suite,
+   RoarWriter keeps no account of its own. RoarSet (themadlions.com) hands it the session it is signed in with, and a
+   fresh one whenever that is renewed; nothing is stored here and RoarWriter never renews it itself, so the two
+   never spend the same refresh token. Only RoarSet's own pages may talk to it. */
+const SUITE_ORIGIN = /^(https:\/\/(hub\.)?themadlions\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+export const EMBED = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('suite'); } catch { return false; } })();
+let suiteOrigin = null;
+const suiteFns = new Set();
+export const onSuite = (fn) => { suiteFns.add(fn); return () => suiteFns.delete(fn); };
+export const toSuite = (msg) => { if (EMBED && suiteOrigin) window.parent.postMessage({ rs: 1, ...msg }, suiteOrigin); };
+
+let session = EMBED ? null : (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } })();
 const listeners = new Set();
 export const onAuth = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 function setSession(s){
+  const was = session?.user?.id || null;
   session = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), user: s.user || session?.user || null } : null;
-  try { session ? localStorage.setItem(KEY, JSON.stringify(session)) : localStorage.removeItem(KEY); } catch {}
+  if (!EMBED) try { session ? localStorage.setItem(KEY, JSON.stringify(session)) : localStorage.removeItem(KEY); } catch {}
+  // in RoarSet a renewed token for the same person changes nothing on the screen
+  if (EMBED && was && was === (session?.user?.id || null)) return;
   listeners.forEach((fn) => fn(session));
+}
+if (EMBED){
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (e.source !== window.parent || !SUITE_ORIGIN.test(e.origin) || !d || d.rs !== 1) return;
+    suiteOrigin = e.origin;
+    if (d.type === 'session') return setSession(d.session || null);
+    suiteFns.forEach((fn) => fn(d));
+  });
+  // the first word carries nothing: RoarSet answers with the session, and from then on only its origin is spoken to
+  window.parent.postMessage({ rs: 1, type: 'hello' }, '*');
 }
 export const currentUser = () => session?.user || null;
 
@@ -77,12 +102,19 @@ export async function signUp(email, password, name){
   return d;
 }
 export const recover = (email) => call('/auth/v1/recover', { method: 'POST', body: { email } });
-export async function signOut(){ try { if (session) await call('/auth/v1/logout', { method: 'POST', token: session.access_token }); } catch {} setSession(null); }
+export async function signOut(){ if (EMBED) return toSuite({ type: 'signout' }); try { if (session) await call('/auth/v1/logout', { method: 'POST', token: session.access_token }); } catch {} setSession(null); }
 
 let refreshing = null;
 export async function token(){
   if (!session) return null;
   if (session.expires_at - 60 > Date.now() / 1000) return session.access_token;
+  // in RoarSet: ask it for the renewed session and wait for it (a few seconds at most)
+  if (EMBED) return new Promise((done) => {
+    const fresh = () => session && session.expires_at - 60 > Date.now() / 1000;
+    const started = Date.now();
+    const check = setInterval(() => { if (fresh() || Date.now() - started > 8000){ clearInterval(check); done(session?.access_token || null); } }, 150);
+    toSuite({ type: 'need-session' });
+  });
   refreshing ||= call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } })
     .then((s) => { setSession(s); return session.access_token; })
     .catch((e) => { if (e.status === 400 || e.status === 401) setSession(null); throw e; })
