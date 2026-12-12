@@ -40,6 +40,8 @@ if (EMBED){
   document.documentElement.classList.add('rs-embed');
   onSuite((d) => {
     if (d.type === 'open' && d.id) location.hash = '#s/' + d.id;
+    // RoarSet's Projects button: back to every script
+    if (d.type === 'home' && location.hash) location.hash = '';
     if (d.type === 'get-script'){
       const s = suiteNow?.script;
       if (!s) return toSuite({ type: 'script', script: null });
