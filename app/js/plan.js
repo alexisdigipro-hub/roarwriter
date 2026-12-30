@@ -1,4 +1,4 @@
-import { askAI, currentUser, leavePresence, listPresence, putPresence } from './cloud.js';
+import { askAI, currentUser, leavePresence, myName, listPresence, putPresence } from './cloud.js';
 import { breakdownOf } from './breakdown.js';
 import { charactersOf, upper } from './model.js';
 import { paginate } from './print.js';
@@ -201,7 +201,7 @@ export function presence(ctx, fn){
   const tick = async () => {
     if (stopped || missing || document.hidden || !navigator.onLine) return;
     try {
-      await putPresence({ script_id: ctx.id, name: me?.user_metadata?.name || '', email: me?.email || '', el_id: ctx.caretId() || '' });
+      await putPresence({ script_id: ctx.id, name: myName(), email: me?.email || '', el_id: ctx.caretId() || '' });
       const all = await listPresence(ctx.id);
       fn(all.filter((p) => p.user_id !== me?.id));
     } catch (e) { if (e.status === 404 || e.status === 400) missing = true; }
