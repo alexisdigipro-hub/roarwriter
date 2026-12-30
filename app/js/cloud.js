@@ -124,9 +124,28 @@ export async function token(){
 
 const rest = async (path, opts = {}) => call('/rest/v1/' + path, { ...opts, token: await token() });
 
+const q = (v) => encodeURIComponent(v);
+/* The person's name and photo are the Roar Account's own profile (roar_people, the one RoarMe and the account page change),
+   not the name typed at sign-up. The last answer is kept on this device for when there is no connection. */
+const WHO = 'roarwriter-who';
+let who = (() => { try { return JSON.parse(localStorage.getItem(WHO) || 'null'); } catch { return null; } })();
+const mine = () => (who && who.id === session?.user?.id ? who : null);
+export const myName = () => mine()?.name || session?.user?.user_metadata?.name || '';
+export const myPhoto = () => { const u = mine()?.photo || ''; return /^https:\/\//.test(u) ? u : ''; };
+export async function readWho(){
+  const id = session?.user?.id; if (!id) return;
+  try {
+    const p = (await rest(`roar_people?id=eq.${q(id)}&select=display_name,username,avatar_url`))[0];
+    if (!p || session?.user?.id !== id) return;
+    who = { id, name: p.display_name || p.username || '', photo: p.avatar_url || '' };
+    if (!EMBED) try { localStorage.setItem(WHO, JSON.stringify(who)); } catch {}
+  } catch { /* offline: the last known one stays */ }
+}
+onAuth((s) => { if (s) readWho(); else { who = null; try { localStorage.removeItem(WHO); } catch {} } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) readWho(); });
+
 // the scripts: the list without their text (with who owns each and what the person may do), one in full, how
 // new it is, a save (insert or update; the server gives the time), a delete
-const q = (v) => encodeURIComponent(v);
 export async function listScripts(){
   try { return await rest('rpc/roarwriter_list', { method: 'POST', body: {} }); }
   catch (e) { if (e.status !== 404) throw e; } // before supabase/roarwriter.sql's Collaborate part is run
@@ -177,3 +196,4 @@ export async function removeBoardImage(path){
 export const putPresence = async (row) => rest('roarwriter_presence?on_conflict=script_id,user_id', { method: 'POST', body: row, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 export const listPresence = (id) => rest(`roarwriter_presence?script_id=eq.${q(id)}&at=gt.${q(new Date(Date.now() - 30000).toISOString())}&select=user_id,name,email,el_id,at`);
 export const leavePresence = (id) => rest(`roarwriter_presence?script_id=eq.${q(id)}&user_id=eq.${q(currentUser()?.id || '')}`, { method: 'DELETE' }).catch(() => {});
+readWho();

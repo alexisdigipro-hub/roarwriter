@@ -1,4 +1,4 @@
-import { EMBED, addShare, authMessage, askAI, connectFinish, connectPoll, connectStart, currentUser, listShares, myRole, onAuth, onSuite, recover, removeShare, setShareRole, signIn, signOut, signUp, toSuite, verifyMfa } from './cloud.js';
+import { EMBED, addShare, authMessage, askAI, connectFinish, connectPoll, connectStart, currentUser, listShares, myName, myPhoto, myRole, onAuth, onSuite, readWho, recover, removeShare, setShareRole, signIn, signOut, signUp, toSuite, verifyMfa } from './cloud.js';
 import { createStore } from './store.js';
 import { REVISIONS, sceneNumbers, cleanName as cleanNameOf, blankScript, charactersOf, isGreek, metaOf, normalize, pageCount, scenesOf, upper } from './model.js';
 import { Editor } from './editor.js';
@@ -222,7 +222,7 @@ async function viewLibrary(){
       who, h('div', { class: 'spacer' }), search, sort,
       h('button', { class: 'btn', onclick: importScript }, h('span', { html: I.import }), h('span', { class: 'lbl' }, 'Import')),
       h('button', { class: 'btn primary', onclick: () => pickFormat() }, h('span', { html: I.plus }), h('span', { class: 'lbl' }, 'New script')),
-      h('button', { class: 'ib', title: 'Settings', 'aria-label': 'Settings', html: I.gear, onclick: () => openSettings({ global: true, me: () => user.user_metadata?.name || user.email, email: user.email, version: VERSION, signOut: async () => { await store?.flush(); await signOut(); document.querySelector('.modal-bg')?.remove(); }, onClose: () => draw() }) }),
+      h('button', { class: 'ib', title: 'Settings', 'aria-label': 'Settings', html: I.gear, onclick: () => openSettings({ global: true, me: () => myName() || user.email, email: user.email, version: VERSION, signOut: async () => { await store?.flush(); await signOut(); document.querySelector('.modal-bg')?.remove(); }, onClose: () => draw() }) }),
       h('button', { class: 'ib', title: user.email, 'aria-label': 'Account', html: I.user, onclick: account })),
     main);
   let list = [];
@@ -295,11 +295,13 @@ async function viewLibrary(){
   draw();
 }
 
-function account(){
-  const user = currentUser();
+async function account(){
+  await Promise.race([readWho(), new Promise((r) => setTimeout(r, 1500))]);
+  const user = currentUser(); if (!user) return;
   const close = modal('Account', h('div', { class: 'stack' },
-    h('p', {}, h('b', {}, user.user_metadata?.name || ''), h('br'), h('span', { class: 'muted' }, user.email)),
-    h('p', { class: 'muted small' }, 'Your RoarMe account. Your scripts are kept in it and on this computer.'),
+    myPhoto() ? h('img', { src: myPhoto(), alt: '', width: 64, height: 64, style: 'border-radius:50%;object-fit:cover' }) : null,
+    h('p', {}, h('b', {}, myName()), h('br'), h('span', { class: 'muted' }, user.email)),
+    h('p', { class: 'muted small' }, 'Your Roar Account: the name and photo are the same in every Roar app. Your scripts are kept in it and on this computer.'),
     h('p', { class: 'muted small' }, `RoarWriter ${VERSION}${DESKTOP ? ' for ' + (window.rwDesktop.platform === 'darwin' ? 'Mac' : 'Windows') : ' on the web'}`),
     h('button', { class: 'btn', onclick: async () => { await store?.flush(); await signOut(); close(); } }, 'Sign out')));
 }
@@ -325,7 +327,7 @@ async function newScript(data, open = true, format = 'film', patch = null){
   const s = normalize(data || blankScript('Untitled'));
   if (!data){
     // what a new script starts with (Settings > New scripts, on this device)
-    s.titlePage.author = pref('author') || currentUser()?.user_metadata?.name || '';
+    s.titlePage.author = pref('author') || myName();
     if (pref('credit')) s.titlePage.credit = pref('credit');
     if (pref('contact')) s.titlePage.contact = pref('contact');
     s.settings.page = pref('pageSize') || 'a4';
@@ -548,7 +550,7 @@ async function viewScript(id){
     goTo: (id, page) => goTo(id, page),
     redecorate: () => { paper.dataset.sn = script.settings.sceneNumbers || 'off'; paper.dataset.names = script.settings.names || 'fd'; markPages(); here(); },
     setFormat: (k) => setFormat(k), setPage: (k) => setPage(k), titlePage: () => titlePage(),
-    me: () => currentUser()?.user_metadata?.name || currentUser()?.email || '',
+    me: () => myName() || currentUser()?.email || '',
     readOnly: () => role === 'view',
     notesChanged: () => { notes.place(); if (side === 'notes') drawSide(); },
   };

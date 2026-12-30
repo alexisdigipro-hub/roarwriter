@@ -8,7 +8,7 @@ Talk to him in Greek, friendly and concrete, no em dashes; the app's own text is
   Mac/Windows app (Electron, `electron/`) carries `app/` inside it and serves it as `app://rw/` (works offline).
 - **Accounts and data**: RoarMe's Supabase project (bzmjhbnwhdwmncxkqkdl), RoarMe accounts (as Roardino). Only the
   table `roarwriter_scripts` (supabase/roarwriter.sql, owner-only RLS) and the Edge Function `roarwriter-ai`; never
-  touch RoarMe's `roar_*` tables. Collaborate (24 Oct): roarwriter_shares (by email, edit/view), roarwriter_role(),
+  write RoarMe's `roar_*` tables (cloud.js readWho only reads the person's own name and photo from roar_people, 30 Dec 2026). Collaborate (24 Oct): roarwriter_shares (by email, edit/view), roarwriter_role(),
   roarwriter_list(); store.js keeps a base copy per script and merges (model.js mergeScripts) before sending and when polling. Every database change goes in supabase/roarwriter.sql, safe to run again.
   `app/js/cloud.js` talks to Supabase with plain fetch (no library). Local first: `app/js/store.js` keeps every script
   in localStorage at once and sends it a second later; offline edits wait and are sent when back online.
