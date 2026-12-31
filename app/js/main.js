@@ -94,7 +94,7 @@ function viewSignIn(mode = 'in'){
       try { await recover(f.email.trim()); say('We sent you an email with a link for a new password.', 'ok'); } catch (e) { say(authMessage(e), 'err'); }
     } }, 'Forgot password?') : null,
     msg,
-    h('p', { class: 'hint' }, 'One account for RoarMe, Roardino and RoarWriter: if you have RoarMe, sign in with the same email and password.'),
+    h('p', { class: 'hint' }, 'One account for RoarMe, RoarSheet and RoarWriter: if you have RoarMe, sign in with the same email and password.'),
     // Privacy Policy and Terms (Alex, 25 Oct): on the company site, both on one page
     mode === 'up' ? h('p', { class: 'hint' }, 'By creating an account you agree to the ', legalLink('#terms', 'Terms'), ' and the ', legalLink('#privacy', 'Privacy Policy'), '.') : null].filter(Boolean));
   card.addEventListener('submit', async (e) => {
