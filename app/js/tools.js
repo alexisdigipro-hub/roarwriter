@@ -94,7 +94,7 @@ export function openSettings(ctx, tab = ctx.global ? 'new' : 'script'){
     ],
     account: () => [
       row(ctx.me?.() || 'Your account', h('button', { class: 'btn', type: 'button', onclick: () => ctx.signOut?.() }, 'Sign out'), ctx.email || ''),
-      h('p', { class: 'hint' }, `One account for RoarMe, Roardino and RoarWriter. Your scripts are kept in it and on this device. ${ctx.version ? `RoarWriter ${ctx.version}.` : ''}`),
+      h('p', { class: 'hint' }, `One account for RoarMe, RoarSheet and RoarWriter. Your scripts are kept in it and on this device. ${ctx.version ? `RoarWriter ${ctx.version}.` : ''}`),
       h('p', { class: 'hint' }, h('a', { href: 'https://themadlions.com/legal/roarwriter/#privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy'), ' · ',
         h('a', { href: 'https://themadlions.com/legal/roarwriter/#terms', target: '_blank', rel: 'noopener' }, 'Terms'),
         ' · To delete your account and everything in it: RoarMe > Settings > Privacy and Security > Delete My Account.'),
